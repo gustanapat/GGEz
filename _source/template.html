@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ห้องเรียนความมั่นคงไซเบอร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a single lesson player — chapter rail on top, slide stage with transport bar, transcript beside it on wide screens, quiz after the last slide */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --ink:#14232e; --muted:#5a6b77; --line:#d9e2e8;
+  --accent:#0e7c86; --accent-ink:#ffffff; --accent-soft:#e1f1f2; --good:#1f8a4c; --bad:#c2412d;
+  --display:"Anuphan","IBM Plex Sans Thai","Leelawadee UI",sans-serif;
+  --body:"IBM Plex Sans Thai","Leelawadee UI","Tahoma",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1519; --surface:#152128; --ink:#e4edf1; --muted:#94a7b2; --line:#26363f;
+  --accent:#3fc1c9; --accent-ink:#06282b; --accent-soft:#16363a; --good:#5bd08c; --bad:#f07a63; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1519; --surface:#152128; --ink:#e4edf1; --muted:#94a7b2; --line:#26363f;
+  --accent:#3fc1c9; --accent-ink:#06282b; --accent-soft:#16363a; --good:#5bd08c; --bad:#f07a63; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.75 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px}
+h1{font:700 clamp(1.4rem,3vw,1.9rem)/1.3 var(--display);margin:0;text-wrap:balance}
+.course{font:500 .8rem/1.4 var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.95rem}
+nav.chapters{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+nav.chapters a{flex:0 0 auto;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--surface);
+  border-radius:10px;padding:8px 14px;display:grid;line-height:1.3;min-width:150px}
+nav.chapters a small{font:500 .72rem var(--mono);color:var(--muted);letter-spacing:.05em}
+nav.chapters a span{font:600 .95rem var(--display)}
+nav.chapters a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+nav.chapters a[aria-current="page"] small{color:var(--accent-ink);opacity:.8}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;gap:10px;min-width:0}
+.frame{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-width:100%}
+.frame img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.frame .bigplay{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.frame .bigplay svg{width:34px;height:34px;margin-left:5px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.bar button,.bar select{font:500 .9rem var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:38px}
+.bar button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:96px}
+.bar button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.counter{font:500 .85rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;flex-basis:100%}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+label.toggle{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted);cursor:pointer}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.side h2{font:600 1.05rem/1.4 var(--display);margin:0}
+.side .label{font:500 .72rem var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.side p{margin:0;font-size:1rem}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.thumbs button{flex:0 0 auto;width:120px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--surface);position:relative}
+.thumbs button img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.thumbs button b{position:absolute;left:4px;top:4px;font:500 .7rem var(--mono);background:var(--surface);color:var(--ink);border-radius:4px;padding:0 5px}
+.thumbs button[aria-current="true"]{border-color:var(--accent)}
+.thumbs button.quizbtn{display:grid;place-items:center;aspect-ratio:16/9;font:600 .9rem var(--display);color:var(--accent);background:var(--accent-soft)}
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:16px}
+.quiz h2{font:700 1.3rem var(--display);margin:0}
+.q{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.q h3{font:600 1rem/1.5 var(--body);margin:0}
+.opts{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.opts label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
+.opts label.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.opts label.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.score{font:600 1.1rem var(--display)}
+.quiz .actions{display:flex;gap:8px;flex-wrap:wrap}
+.quiz .actions button{font:600 .95rem var(--body);border-radius:8px;padding:8px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.quiz .actions button.ghost{background:transparent;color:var(--accent)}
+footer{color:var(--muted);font-size:.85rem}
+a.exam{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font:600 .95rem var(--body);background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:9px 16px}
+html,body{margin:0}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="course">632209 · ความมั่นคงของระบบคอมพิวเตอร์</div>
+      <h1 id="chTitle">ห้องเรียนความมั่นคงไซเบอร์</h1>
+      <p class="sub" id="chSub"></p>
+    </div>
+    <a class="exam" id="examLink" href="exam/">ทำข้อสอบจำลอง 40 ข้อ →</a>
+  </header>
+  <nav class="chapters" id="chapters" aria-label="เลือกบทเรียน"></nav>
+
+  <div class="main" id="lesson">
+    <section class="stage" aria-label="สไลด์">
+      <div class="frame">
+        <img id="slideImg" alt="">
+        <button class="bigplay" id="bigPlay" aria-label="เริ่มฟังคำบรรยาย"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg></button>
+      </div>
+      <div class="bar">
+        <button id="prev" aria-label="สไลด์ก่อนหน้า">◀ ก่อนหน้า</button>
+        <button id="play" class="primary">▶ เล่น</button>
+        <button id="next" aria-label="สไลด์ถัดไป">ถัดไป ▶</button>
+        <select id="speed" aria-label="ความเร็วเสียง">
+          <option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="auto" checked> เล่นต่ออัตโนมัติ</label>
+        <span class="counter" id="counter"></span>
+        <div class="progress"><i id="prog"></i></div>
+      </div>
+      <div class="thumbs" id="thumbs" aria-label="รายการสไลด์"></div>
+    </section>
+    <aside class="side" aria-live="polite">
+      <span class="label">คำบรรยาย</span>
+      <p id="script"></p>
+      <span class="label" style="margin-top:6px">ต้นฉบับ</span>
+      <p id="srcPage" style="color:var(--muted);font-size:.9rem"></p>
+    </aside>
+  </div>
+
+  <section class="quiz" id="quiz" hidden></section>
+  <footer>เสียงบรรยายสร้างด้วย ElevenLabs (เสียง Nareerat) · สไลด์จากเอกสารประกอบการสอนบทที่ 5–8</footer>
+</div>
+<audio id="audio" preload="auto"></audio>
+
+<script>
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const audio = $("audio");
+let ch = DATA[0], idx = 0, playing = false;
+
+function navRender(){
+  $("chapters").innerHTML = DATA.map(c => `<a href="#${c.id}" ${c===ch?'aria-current="page"':''}><small>${c.id.replace('c','บทที่ ')} · ${c.slides.length} สไลด์</small><span>${c.en}</span></a>`).join("");
+}
+function thumbsRender(){
+  $("thumbs").innerHTML = ch.slides.map((s,i)=>`<button data-i="${i}" aria-label="สไลด์ ${i+1}"><img loading="lazy" src="img/${ch.id}_${String(s[0]).padStart(2,'0')}.jpg" alt=""><b>${i+1}</b></button>`).join("")
+    + `<button class="quizbtn" data-quiz="1">แบบทดสอบ</button>`;
+}
+function name(i){ return `${ch.id}_${String(ch.slides[i][0]).padStart(2,'0')}`; }
+function show(i, autoplay){
+  idx = Math.max(0, Math.min(i, ch.slides.length-1));
+  $("lesson").hidden = false; $("quiz").hidden = true;
+  const s = ch.slides[idx];
+  $("slideImg").src = `img/${name(idx)}.jpg`;
+  $("slideImg").alt = `สไลด์ ${idx+1} ของ${ch.title}`;
+  $("script").textContent = s[1];
+  $("srcPage").textContent = `${ch.pdf} · หน้า ${s[0]}`;
+  $("counter").textContent = `${idx+1} / ${ch.slides.length}`;
+  $("prev").disabled = idx===0;
+  $("next").textContent = idx===ch.slides.length-1 ? "แบบทดสอบ ▶" : "ถัดไป ▶";
+  document.querySelectorAll("#thumbs button[data-i]").forEach(b=>b.setAttribute("aria-current", +b.dataset.i===idx));
+  const cur = document.querySelector(`#thumbs button[data-i="${idx}"]`);
+  if(cur) cur.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+  audio.src = `audio/${name(idx)}.mp3`;
+  audio.playbackRate = +$("speed").value;
+  $("prog").style.width = "0";
+  if(autoplay) start(); else setPlaying(false);
+  // preload next image
+  if(idx+1<ch.slides.length){ const im=new Image(); im.src=`img/${name(idx+1)}.jpg`; }
+}
+function setPlaying(p){
+  playing = p;
+  $("play").textContent = p ? "❚❚ หยุด" : "▶ เล่น";
+  $("bigPlay").hidden = p || audio.currentTime>0;
+}
+function start(){ audio.playbackRate=+$("speed").value; audio.play().then(()=>setPlaying(true)).catch(()=>setPlaying(false)); }
+audio.addEventListener("timeupdate",()=>{ if(audio.duration) $("prog").style.width = (audio.currentTime/audio.duration*100)+"%"; });
+audio.addEventListener("pause",()=>setPlaying(false));
+audio.addEventListener("ended",()=>{
+  setPlaying(false);
+  if($("auto").checked){ if(idx<ch.slides.length-1) setTimeout(()=>show(idx+1,true),700); else setTimeout(showQuiz,900); }
+});
+$("play").onclick = ()=> playing ? audio.pause() : start();
+$("bigPlay").onclick = start;
+$("prev").onclick = ()=> show(idx-1, playing);
+$("next").onclick = ()=> idx===ch.slides.length-1 ? showQuiz() : show(idx+1, playing);
+$("speed").onchange = ()=> audio.playbackRate = +$("speed").value;
+$("thumbs").onclick = e => { const b=e.target.closest("button"); if(!b) return; b.dataset.quiz ? showQuiz() : show(+b.dataset.i, playing); };
+document.addEventListener("keydown", e => {
+  if(e.target.closest("input,select,textarea")) return;
+  if(e.key==="ArrowRight") $("next").click();
+  else if(e.key==="ArrowLeft" && idx>0) $("prev").click();
+  else if(e.key===" "){ e.preventDefault(); $("play").click(); }
+});
+
+function showQuiz(){
+  audio.pause();
+  $("lesson").hidden = true;
+  const q = $("quiz"); q.hidden = false;
+  q.innerHTML = `<h2>แบบทดสอบท้าย${ch.title}</h2>` + ch.quiz.map((it,qi)=>`
+    <div class="q"><h3>${qi+1}. ${it[0]}</h3><div class="opts">${it[1].map((o,oi)=>`
+      <label><input type="radio" name="q${qi}" id="q${ch.id}_${qi}_${oi}" value="${oi}"><span>${o}</span></label>`).join("")}</div></div>`).join("")
+    + `<div class="actions"><button id="check">ตรวจคำตอบ</button><a class="exam" href="exam/#${ch.id}">ทำข้อสอบจำลอง 40 ข้อ</a><button class="ghost" id="back">กลับไปทบทวนสไลด์</button>${nextCh()?`<button class="ghost" id="goNext">ไป${nextCh().title} ▶</button>`:""}</div><div class="score" id="score" aria-live="polite"></div>`;
+  $("check").onclick = ()=>{
+    let n=0;
+    ch.quiz.forEach((it,qi)=>{
+      q.querySelectorAll(`input[name="q${qi}"]`).forEach(inp=>{
+        const l=inp.parentElement; l.classList.remove("right","wrong");
+        if(+inp.value===it[2]) l.classList.add("right"); else if(inp.checked) l.classList.add("wrong");
+        if(inp.checked && +inp.value===it[2]) n++;
+      });
+    });
+    $("score").textContent = `ได้ ${n} จาก ${ch.quiz.length} คะแนน` + (n===ch.quiz.length?" · เยี่ยมมาก!":" · ข้อที่เป็นสีเขียวคือคำตอบที่ถูก");
+  };
+  $("back").onclick = ()=> show(0,false);
+  if(nextCh()) $("goNext").onclick = ()=> location.hash = nextCh().id;
+  q.scrollIntoView({block:"start",behavior:"smooth"});
+}
+function nextCh(){ return DATA[DATA.indexOf(ch)+1]; }
+
+function route(){
+  const h = location.hash.slice(1);
+  const found = DATA.find(c=>c.id===h) || DATA[0];
+  const changed = found!==ch; ch = found;
+  $("chTitle").textContent = ch.title;
+  $("examLink").href = `exam/#${ch.id}`;
+  $("chSub").textContent = `${ch.en} · ฟังคำบรรยายทีละสไลด์ แล้วทำแบบทดสอบท้ายบท`;
+  navRender(); thumbsRender(); audio.pause(); show(0,false);
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

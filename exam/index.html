@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ข้อสอบจำลอง · ความมั่นคงไซเบอร์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: chapter picker → one long answer sheet of 40 questions, each with its own reveal button; sticky score bar at the bottom */
+:root{
+  --bg:#f3f6f8; --surface:#ffffff; --ink:#14232e; --muted:#5a6b77; --line:#d9e2e8;
+  --accent:#0e7c86; --accent-ink:#ffffff; --accent-soft:#e1f1f2; --good:#1f8a4c; --bad:#c2412d; --note:#fff7e0;
+  --display:"Anuphan","IBM Plex Sans Thai","Leelawadee UI",sans-serif;
+  --body:"IBM Plex Sans Thai","Leelawadee UI","Tahoma",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1519; --surface:#152128; --ink:#e4edf1; --muted:#94a7b2; --line:#26363f;
+  --accent:#3fc1c9; --accent-ink:#06282b; --accent-soft:#16363a; --good:#5bd08c; --bad:#f07a63; --note:#2a2616; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1519; --surface:#152128; --ink:#e4edf1; --muted:#94a7b2; --line:#26363f;
+  --accent:#3fc1c9; --accent-ink:#06282b; --accent-soft:#16363a; --good:#5bd08c; --bad:#f07a63; --note:#2a2616; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 0}
+.wrap{max-width:880px;margin:0 auto;display:grid;gap:18px;padding-bottom:110px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 20px}
+.course{font:500 .8rem/1.4 var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+h1{font:700 clamp(1.4rem,3vw,1.9rem)/1.3 var(--display);margin:0;text-wrap:balance}
+a.back{color:var(--accent);font-weight:600;text-decoration:none}
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.picker a{display:grid;gap:2px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.picker a small{font:500 .74rem var(--mono);color:var(--muted);letter-spacing:.05em}
+.picker a b{font:600 1.05rem/1.35 var(--display)}
+.picker a span{font-size:.85rem;color:var(--muted)}
+.picker a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.picker a[aria-current="page"] small,.picker a[aria-current="page"] span{color:var(--accent-ink);opacity:.85}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 .92rem var(--body);border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid var(--accent);background:transparent;color:var(--accent);min-height:38px}
+button.solid{background:var(--accent);color:var(--accent-ink)}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.hint{color:var(--muted);font-size:.9rem;margin:0}
+ol.qs{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px}
+.q h3{margin:0;font:600 1.02rem/1.55 var(--body);display:flex;gap:10px}
+.q h3 i{font:500 .8rem/1.9 var(--mono);color:var(--muted);font-style:normal;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:6px}
+.opts label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opts label input{margin-top:6px;flex:0 0 auto}
+.opts label .k{font:500 .85rem/1.9 var(--mono);color:var(--muted)}
+.opts label.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 13%,transparent)}
+.opts label.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.qfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.verdict{font-weight:600;font-size:.92rem}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.explain{background:var(--note);border-radius:8px;padding:10px 12px;font-size:.95rem}
+.explain b{font-family:var(--display)}
+.scorebar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.scorebar .in{max-width:880px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.scorebar .stat{font:500 .9rem var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.scorebar .result{font:700 1.05rem var(--display)}
+.scorebar .sp{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="course">632209 · ความมั่นคงของระบบคอมพิวเตอร์</div>
+      <h1 id="title">ข้อสอบจำลอง</h1>
+    </div>
+    <a class="back" href="../">← กลับไปบทเรียน</a>
+  </div>
+
+  <nav class="picker" id="picker" aria-label="เลือกบทที่จะทำข้อสอบ"></nav>
+
+  <div class="tools">
+    <button id="shuffle">สลับลำดับข้อใหม่</button>
+    <button id="revealAll">เฉลยทุกข้อ</button>
+    <button id="reset">ล้างคำตอบ</button>
+  </div>
+  <p class="hint">เลือกคำตอบได้ทุกข้อ กด “ดูเฉลย” ใต้ข้อนั้นเพื่อตรวจทีละข้อ หรือกด “ส่งคำตอบ” ด้านล่างเพื่อดูคะแนนรวม</p>
+
+  <ol class="qs" id="qs"></ol>
+</div>
+
+<div class="scorebar">
+  <div class="in">
+    <span class="stat" id="answered">ตอบแล้ว 0 / 40</span>
+    <span class="result" id="result" aria-live="polite"></span>
+    <span class="sp"></span>
+    <button class="solid" id="submit">ส่งคำตอบ</button>
+  </div>
+</div>
+
+<script src="bank-c5.js"></script>
+<script src="bank-c6.js"></script>
+<script src="bank-c7.js"></script>
+<script src="bank-c8.js"></script>
+<script>
+const CH = [
+  {id:"c5", title:"บทที่ 5 ไวรัสคอมพิวเตอร์", en:"Computer Viruses"},
+  {id:"c6", title:"บทที่ 6 การเข้ารหัสลับ", en:"Cryptography"},
+  {id:"c7", title:"บทที่ 7 Firewall และ IDS/IPS", en:"Firewall and IDS/IPS"},
+  {id:"c8", title:"บทที่ 8 การยืนยันตัวตน", en:"Authentication"}
+];
+const $ = id => document.getElementById(id);
+const KEYS = ["ก","ข","ค","ง"];
+let ch, items = [];
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// Each item: question, options in shuffled order, index of the right option after shuffling
+function build(shuffleQuestions){
+  const bank = window.BANK[ch.id];
+  const order = shuffleQuestions ? shuffle(bank.map((_,i)=>i)) : bank.map((_,i)=>i);
+  items = order.map(i=>{
+    const [q,opts,ans,why] = bank[i];
+    const perm = shuffle([0,1,2,3]);
+    return {q, opts: perm.map(p=>opts[p]), ans: perm.indexOf(ans), why};
+  });
+  render();
+}
+
+function render(){
+  $("qs").innerHTML = items.map((it,n)=>`
+    <li class="q" id="q${n}">
+      <h3><i>${String(n+1).padStart(2,"0")}</i><span>${it.q}</span></h3>
+      <div class="opts">${it.opts.map((o,k)=>`
+        <label><input type="radio" name="a${n}" id="a${n}_${k}" value="${k}"><span><span class="k">${KEYS[k]}.</span> ${o}</span></label>`).join("")}</div>
+      <div class="qfoot"><button data-reveal="${n}">ดูเฉลย</button><span class="verdict" id="v${n}"></span></div>
+      <div class="explain" id="e${n}" hidden></div>
+    </li>`).join("");
+  updateCount(); $("result").textContent = "";
+}
+
+function chosen(n){ const c=document.querySelector(`input[name="a${n}"]:checked`); return c? +c.value : null; }
+
+function reveal(n){
+  const it = items[n], pick = chosen(n);
+  document.querySelectorAll(`#q${n} label`).forEach((l,k)=>{
+    l.classList.toggle("right", k===it.ans);
+    l.classList.toggle("wrong", pick===k && k!==it.ans);
+  });
+  const v = $("v"+n);
+  if(pick===null){ v.textContent="ยังไม่ได้เลือกคำตอบ"; v.className="verdict"; }
+  else if(pick===it.ans){ v.textContent="✓ ถูกต้อง"; v.className="verdict ok"; }
+  else { v.textContent="✗ ยังไม่ถูก"; v.className="verdict no"; }
+  const e = $("e"+n);
+  e.innerHTML = `<b>เฉลย ${KEYS[it.ans]}.</b> ${it.opts[it.ans]}<br>${it.why}`;
+  e.hidden = false;
+  document.querySelector(`[data-reveal="${n}"]`).textContent = "เฉลยแล้ว";
+}
+
+function updateCount(){
+  const done = items.filter((_,n)=>chosen(n)!==null).length;
+  $("answered").textContent = `ตอบแล้ว ${done} / ${items.length}`;
+}
+
+$("qs").addEventListener("click", e=>{ const b=e.target.closest("[data-reveal]"); if(b) reveal(+b.dataset.reveal); });
+$("qs").addEventListener("change", updateCount);
+$("revealAll").onclick = ()=> items.forEach((_,n)=>reveal(n));
+$("reset").onclick = ()=> render();
+$("shuffle").onclick = ()=> build(true);
+$("submit").onclick = ()=>{
+  let score=0, blank=0;
+  items.forEach((it,n)=>{ const p=chosen(n); if(p===null) blank++; else if(p===it.ans) score++; reveal(n); });
+  const pct = Math.round(score/items.length*100);
+  $("result").textContent = `ได้ ${score} / ${items.length} คะแนน (${pct}%)` + (blank?` · ไม่ได้ตอบ ${blank} ข้อ`:"");
+  const firstWrong = items.findIndex((it,n)=>chosen(n)!==it.ans);
+  if(firstWrong>=0) $("q"+firstWrong).scrollIntoView({behavior:"smooth",block:"center"});
+};
+
+function route(){
+  ch = CH.find(c=>c.id===location.hash.slice(1)) || CH[0];
+  $("title").textContent = `ข้อสอบจำลอง ${ch.title}`;
+  document.title = `ข้อสอบจำลอง ${ch.title}`;
+  $("picker").innerHTML = CH.map(c=>`<a href="#${c.id}" ${c===ch?'aria-current="page"':''}><small>${c.id.replace("c","บทที่ ")} · ${window.BANK[c.id].length} ข้อ</small><b>${c.en}</b><span>${c.title.replace(/^บทที่ \d /,"")}</span></a>`).join("");
+  build(false);
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
